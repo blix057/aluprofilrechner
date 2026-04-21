@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Durchbiegungsrechner · Aluprofil</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f0e; --surface: #141715; --border: #252927; --border-bright: #3a3f3c;
+    --accent: #7fff6a; --accent-dim: #4a9940; --warn: #ffb347; --danger: #ff4d4d;
+    --text: #d4d9d5; --text-dim: #6b736d; --text-bright: #edf2ee;
+    --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+  }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:2rem 1rem 4rem; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px); background-size:40px 40px; opacity:0.4; pointer-events:none; z-index:0; }
+  .wrapper { position:relative; z-index:1; width:100%; max-width:760px; }
+  header { margin-bottom:2.5rem; }
+  .tag { font-family:var(--mono); font-size:0.65rem; letter-spacing:0.15em; color:var(--accent-dim); text-transform:uppercase; margin-bottom:0.5rem; }
+  h1 { font-family:var(--mono); font-size:clamp(1.4rem,4vw,2rem); font-weight:600; color:var(--text-bright); line-height:1.1; }
+  h1 span { color:var(--accent); }
+  .subtitle { margin-top:0.5rem; font-size:0.82rem; color:var(--text-dim); }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:1.5rem; margin-bottom:1rem; }
+  .card-title { font-family:var(--mono); font-size:0.7rem; letter-spacing:0.12em; color:var(--accent-dim); text-transform:uppercase; margin-bottom:1.2rem; display:flex; align-items:center; gap:0.5rem; }
+  .card-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .profile-tabs { display:flex; gap:0.5rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+  .tab { font-family:var(--mono); font-size:0.75rem; padding:0.4rem 0.9rem; border:1px solid var(--border); background:transparent; color:var(--text-dim); border-radius:2px; cursor:pointer; transition:all 0.15s; }
+  .tab:hover { border-color:var(--border-bright); color:var(--text); }
+  .tab.active { border-color:var(--accent); color:var(--accent); background:rgba(127,255,106,0.05); }
+  .input-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  @media(max-width:500px){.input-grid{grid-template-columns:1fr;}}
+  .field { display:flex; flex-direction:column; gap:0.4rem; }
+  label { font-family:var(--mono); font-size:0.68rem; letter-spacing:0.08em; color:var(--text-dim); text-transform:uppercase; }
+  .input-wrap { display:flex; align-items:center; border:1px solid var(--border); border-radius:2px; background:var(--bg); transition:border-color 0.15s; }
+  .input-wrap:focus-within { border-color:var(--accent-dim); }
+  input[type=number],select { background:transparent; border:none; outline:none; color:var(--text-bright); font-family:var(--mono); font-size:0.95rem; padding:0.6rem 0.8rem; width:100%; }
+  select{cursor:pointer;} select option{background:#1a1e1b;}
+  .unit { font-family:var(--mono); font-size:0.7rem; color:var(--text-dim); padding-right:0.8rem; white-space:nowrap; }
+  .slider-wrap { display:flex; align-items:center; gap:0.8rem; }
+  input[type=range] { -webkit-appearance:none; flex:1; height:3px; background:var(--border-bright); border-radius:2px; outline:none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:var(--accent); cursor:pointer; box-shadow:0 0 8px rgba(127,255,106,0.4); }
+  .slider-val { font-family:var(--mono); font-size:0.85rem; color:var(--accent); min-width:4rem; text-align:right; }
+  .lager-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0.5rem; margin-bottom:1.2rem; }
+  .lager-btn { border:1px solid var(--border); background:transparent; color:var(--text-dim); border-radius:2px; padding:0.7rem 0.5rem; cursor:pointer; text-align:center; transition:all 0.15s; font-family:var(--mono); }
+  .lager-btn:hover { border-color:var(--border-bright); color:var(--text); }
+  .lager-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(127,255,106,0.05); }
+  .lager-icon { font-size:1rem; display:block; margin-bottom:0.25rem; font-family:monospace; }
+  .lager-label { font-size:0.6rem; line-height:1.3; }
+  .lasttyp-tabs { display:flex; gap:0.5rem; margin-bottom:1.2rem; flex-wrap:wrap; }
+  .lasttyp-btn { font-family:var(--mono); font-size:0.72rem; padding:0.35rem 0.8rem; border:1px solid var(--border); background:transparent; color:var(--text-dim); border-radius:2px; cursor:pointer; transition:all 0.15s; }
+  .lasttyp-btn:hover { border-color:var(--border-bright); color:var(--text); }
+  .lasttyp-btn.active { border-color:var(--warn); color:var(--warn); background:rgba(255,179,71,0.05); }
+  .load-vis-label { font-family:var(--mono); font-size:0.65rem; letter-spacing:0.08em; color:var(--text-dim); text-transform:uppercase; margin-bottom:0.5rem; }
+  #loadVis { width:100%; height:80px; display:block; border:1px solid var(--border); border-radius:3px; background:var(--bg); cursor:crosshair; margin-bottom:0.4rem; }
+  .hint { font-size:0.68rem; color:var(--text-dim); margin-bottom:1rem; font-family:var(--mono); }
+  #teillastParams { display:none; }
+  #teillastParams.visible { display:block; }
+  #punktParams { display:none; }
+  .results-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; margin-bottom:1rem; }
+  @media(max-width:480px){.results-grid{grid-template-columns:1fr;}}
+  .result-box { background:var(--bg); border:1px solid var(--border); border-radius:3px; padding:1rem; position:relative; overflow:hidden; }
+  .result-box::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:var(--accent); transform:scaleX(0); transform-origin:left; transition:transform 0.4s ease; }
+  .result-box.updated::before { transform:scaleX(1); }
+  .result-label { font-family:var(--mono); font-size:0.62rem; letter-spacing:0.1em; color:var(--text-dim); text-transform:uppercase; margin-bottom:0.5rem; }
+  .result-value { font-family:var(--mono); font-size:1.6rem; font-weight:600; color:var(--accent); transition:color 0.3s; }
+  .result-value.warn{color:var(--warn);} .result-value.danger{color:var(--danger);}
+  .result-sub { font-size:0.72rem; color:var(--text-dim); margin-top:0.3rem; }
+  .status-bar { border:1px solid var(--border); border-radius:3px; padding:1rem 1.2rem; display:flex; align-items:center; gap:1rem; background:var(--bg); transition:border-color 0.3s; }
+  .status-bar.ok{border-color:var(--accent-dim);} .status-bar.warn{border-color:var(--warn);} .status-bar.danger{border-color:var(--danger);}
+  .status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;animation:pulse 2s infinite;}
+  .ok .status-dot{background:var(--accent);} .warn .status-dot{background:var(--warn);} .danger .status-dot{background:var(--danger);}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  .status-text{font-size:0.85rem;} .status-text strong{font-weight:500;}
+  .beam-diagram{margin-top:1.5rem;}
+  #beamCanvas{width:100%;height:130px;display:block;border:1px solid var(--border);border-radius:3px;background:var(--bg);}
+  .formula-box{background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent-dim);border-radius:2px;padding:0.8rem 1rem;font-family:var(--mono);font-size:0.75rem;color:var(--text-dim);line-height:1.8;margin-top:1rem;}
+  .formula-box em{color:var(--text);font-style:normal;}
+  .spec-row{display:flex;justify-content:space-between;align-items:baseline;padding:0.45rem 0;border-bottom:1px solid var(--border);font-size:0.82rem;}
+  .spec-row:last-child{border-bottom:none;}
+  .spec-key{color:var(--text-dim);font-family:var(--mono);font-size:0.72rem;}
+  .spec-val{font-family:var(--mono);color:var(--text-bright);}
+  footer{margin-top:2rem;font-size:0.7rem;color:var(--text-dim);font-family:var(--mono);text-align:center;line-height:1.8;}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="tag">Statik · Strukturanalyse</div>
+    <h1>Durchbiegungs<span>rechner</span></h1>
+    <div class="subtitle">Aluminium-Konstruktionsprofil · EN AW-6063 T5 / T6</div>
+  </header>
+
+  <div class="card">
+    <div class="card-title">Profil auswählen</div>
+    <div class="profile-tabs" id="profileTabs">
+      <button class="tab active" data-profile="40x40_light">40×40 L</button>
+      <button class="tab" data-profile="40x40_heavy">40×40 S</button>
+      <button class="tab" data-profile="40x80">40×80</button>
+      <button class="tab" data-profile="20x20">20×20</button>
+      <button class="tab" data-profile="30x30">30×30</button>
+    </div>
+    <div id="profileSpecs">
+      <div class="spec-row"><span class="spec-key">Breite × Höhe</span><span class="spec-val" id="s-dim">—</span></div>
+      <div class="spec-row"><span class="spec-key">Flächenträgheitsmoment I</span><span class="spec-val" id="s-I">—</span></div>
+      <div class="spec-row"><span class="spec-key">Widerstandsmoment W</span><span class="spec-val" id="s-W">—</span></div>
+      <div class="spec-row"><span class="spec-key">Querschnittsfläche A</span><span class="spec-val" id="s-A">—</span></div>
+      <div class="spec-row"><span class="spec-key">Eigengewicht</span><span class="spec-val" id="s-m">—</span></div>
+      <div class="spec-row"><span class="spec-key">E-Modul (Al 6063)</span><span class="spec-val">70 000 N/mm²</span></div>
+      <div class="spec-row"><span class="spec-key">Streckgrenze R<sub>p0,2</sub></span><span class="spec-val" id="s-Rp">—</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Lagerung</div>
+    <div class="lager-grid" id="lagerGrid">
+      <button class="lager-btn active" data-lager="beidseitig">
+        <span class="lager-icon">△‒‒‒‒‒△</span>
+        <span class="lager-label">Beidseitig gelagert (gelenkig)</span>
+      </button>
+      <button class="lager-btn" data-lager="kragarm">
+        <span class="lager-icon">⊣‒‒‒‒‒·</span>
+        <span class="lager-label">Kragarm (links eingespannt)</span>
+      </button>
+      <button class="lager-btn" data-lager="eingespannt">
+        <span class="lager-icon">⊣‒‒‒‒‒⊢</span>
+        <span class="lager-label">Beidseitig eingespannt (starr)</span>
+      </button>
+      <button class="lager-btn" data-lager="propped">
+        <span class="lager-icon">⊣‒‒‒‒‒△</span>
+        <span class="lager-label">Kragarm + Stütze rechts</span>
+      </button>
+    </div>
+
+    <div class="card-title">Trägermaß &amp; Last</div>
+    <div class="input-grid" style="margin-bottom:1.2rem;">
+      <div class="field">
+        <label>Trägerlänge L</label>
+        <div class="slider-wrap"><input type="range" id="laenge_slider" min="100" max="3000" step="10" value="1500"><span class="slider-val" id="laenge_display">1500 mm</span></div>
+        <div class="input-wrap"><input type="number" id="laenge" value="1500" min="10" max="10000"><span class="unit">mm</span></div>
+      </div>
+      <div class="field">
+        <label id="kraft_label">Gesamtlast (kg)</label>
+        <div class="slider-wrap"><input type="range" id="kraft_slider" min="1" max="5000" step="1" value="80"><span class="slider-val" id="kraft_display">80</span></div>
+        <div class="input-wrap"><input type="number" id="kraft" value="80" min="1" max="100000"><span class="unit" id="kraft_unit">kg</span></div>
+      </div>
+      <div class="field">
+        <label>Einheit</label>
+        <div class="input-wrap">
+          <select id="einheit">
+            <option value="N">Newton (N)</option>
+            <option value="kg" selected>Kilogramm (kg → ×9.81)</option>
+            <option value="kN">Kilonewton (kN → ×1000)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Sicherheitsfaktor γ</label>
+        <div class="input-wrap"><input type="number" id="sicherheit" value="1.0" min="1" max="10" step="0.1"><span class="unit">—</span></div>
+      </div>
+    </div>
+
+    <div class="card-title">Lastverteilung</div>
+    <div class="lasttyp-tabs">
+      <button class="lasttyp-btn active" data-typ="punkt">Einzellast</button>
+      <button class="lasttyp-btn" data-typ="voll">Vollstreckenlast</button>
+      <button class="lasttyp-btn" data-typ="teil">Teillast / Bettzone</button>
+    </div>
+
+    <!-- Einzellast-Position -->
+    <div id="punktParams">
+      <div class="field">
+        <label>Position der Last (von links)</label>
+        <div class="slider-wrap"><input type="range" id="pos_slider" min="0" max="2000" step="10" value="1000"><span class="slider-val" id="pos_display">1000 mm</span></div>
+        <div class="input-wrap"><input type="number" id="pos_input" value="1000" min="0"><span class="unit">mm</span></div>
+      </div>
+    </div>
+
+    <!-- Teillast -->
+    <div id="teillastParams">
+      <div class="load-vis-label">Lastzone — ziehen zum Verschieben, Ränder zum Skalieren</div>
+      <canvas id="loadVis"></canvas>
+      <div class="hint">← Balken ziehen zum Verschieben · Ränder ziehen zum Verbreitern →</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Lastbeginn a (von links)</label>
+          <div class="slider-wrap"><input type="range" id="a_slider" min="0" max="1990" step="10" value="600"><span class="slider-val" id="a_display">600 mm</span></div>
+          <div class="input-wrap"><input type="number" id="a_input" value="600" min="0"><span class="unit">mm</span></div>
+        </div>
+        <div class="field">
+          <label>Lastlänge b</label>
+          <div class="slider-wrap"><input type="range" id="b_slider" min="50" max="2000" step="10" value="800"><span class="slider-val" id="b_display">800 mm</span></div>
+          <div class="input-wrap"><input type="number" id="b_input" value="800" min="10"><span class="unit">mm</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Ergebnisse</div>
+    <div class="results-grid">
+      <div class="result-box"><div class="result-label">Max. Durchbiegung f</div><div class="result-value" id="res-f">—</div><div class="result-sub" id="res-f-sub">—</div></div>
+      <div class="result-box"><div class="result-label">Max. Biegespannung σ</div><div class="result-value" id="res-sigma">—</div><div class="result-sub" id="res-sigma-sub">—</div></div>
+      <div class="result-box"><div class="result-label">Zul. Last (Streckgrenze/γ)</div><div class="result-value" id="res-fmax">—</div><div class="result-sub" id="res-fmax-sub">—</div></div>
+      <div class="result-box"><div class="result-label">Auslastung</div><div class="result-value" id="res-util">—</div><div class="result-sub" id="res-util-sub">—</div></div>
+    </div>
+    <div class="status-bar ok" id="statusBar"><div class="status-dot"></div><div class="status-text" id="statusText"><strong>—</strong></div></div>
+    <div class="beam-diagram"><canvas id="beamCanvas"></canvas></div>
+    <div class="formula-box" id="formulaBox">Numerische Integration nach Bernoulli-Euler.</div>
+  </div>
+
+  <footer>
+    Berechnung per numerischer Integration (1000 Stützstellen).<br>
+    Profilwerte nach Herstellerangaben (Bosch Rexroth, Item). Keine Haftung für konstruktive Entscheidungen.
+  </footer>
+</div>
+
+<script>
+const PROFILES = {
+  '40x40_light': {b:40,h:40,I:8.49e4,W:4244,A:336,m:0.91,Rp:160},
+  '40x40_heavy': {b:40,h:40,I:1.06e5,W:5315,A:459,m:1.24,Rp:195},
+  '40x80':       {b:40,h:80,I:5.98e5,W:1.496e4,A:692,m:1.87,Rp:195},
+  '20x20':       {b:20,h:20,I:5820,  W:582,  A:88, m:0.24,Rp:160},
+  '30x30':       {b:30,h:30,I:3.26e4,W:2173, A:182,m:0.49,Rp:160},
+};
+const E=70000;
+let currentProfile='40x40_light', currentLager='beidseitig', currentTyp='punkt';
+const N=800; // Stützstellen
+
+// ---- Last-Verteilung q[i] aufbauen ----
+function buildQ(L) {
+  const F=getForceN();
+  const dx=L/N;
+  const q=new Float64Array(N+1);
+  if (currentTyp==='punkt') {
+    let pos=Math.min(Math.max(parseFloat(document.getElementById('pos_input').value)||L/2,0),L);
+    const idx=Math.min(Math.round(pos/dx),N);
+    q[idx]=F/dx;
+  } else if (currentTyp==='voll') {
+    q.fill(F/L);
+  } else {
+    const a=Math.min(Math.max(parseFloat(document.getElementById('a_input').value)||0,0),L-1);
+    const b=Math.min(Math.max(parseFloat(document.getElementById('b_input').value)||100,1),L-a);
+    const qv=F/b;
+    const i0=Math.round(a/dx), i1=Math.min(Math.round((a+b)/dx),N);
+    for(let i=i0;i<=i1;i++) q[i]=qv;
+  }
+  return q;
+}
+
+// ---- Biegelinie numerisch ----
+function computeDeflection(L) {
+  const p=PROFILES[currentProfile];
+  const EI=E*p.I;
+  const dx=L/N;
+  const q=buildQ(L);
+
+  if (currentLager==='beidseitig') {
+    // RA = Σ q(x)*(L-x)*dx / L
+    let RA=0;
+    for(let i=0;i<=N;i++) RA+=q[i]*(L-i*dx)*dx;
+    RA/=L;
+    // M(x)
+    const M=new Float64Array(N+1);
+    for(let i=0;i<=N;i++){
+      M[i]=RA*i*dx;
+      for(let j=0;j<i;j++) M[i]-=q[j]*(i*dx-j*dx)*dx;
+    }
+    // Integration: y''=M/EI, y(0)=y(L)=0
+    const F1=new Float64Array(N+1);
+    for(let i=1;i<=N;i++) F1[i]=F1[i-1]+M[i-1]/EI*dx;
+    let sF1=0; for(let i=0;i<=N;i++) sF1+=F1[i]*dx;
+    const C1=-sF1/L;
+    const phi=new Float64Array(N+1);
+    for(let i=0;i<=N;i++) phi[i]=C1+F1[i];
+    const y=new Float64Array(N+1);
+    for(let i=1;i<=N;i++) y[i]=y[i-1]+phi[i-1]*dx;
+    return {y,M,EI};
+
+  } else if (currentLager==='kragarm') {
+    // M(x) = -∫_x^L q(t)*(t-x) dt
+    const M=new Float64Array(N+1);
+    for(let i=0;i<=N;i++){
+      const x=i*dx;
+      for(let j=i;j<=N;j++) M[i]-=q[j]*(j*dx-x)*dx;
+    }
+    const phi=new Float64Array(N+1);
+    for(let i=1;i<=N;i++) phi[i]=phi[i-1]+M[i-1]/EI*dx;
+    const y=new Float64Array(N+1);
+    for(let i=1;i<=N;i++) y[i]=y[i-1]+phi[i-1]*dx;
+    return {y,M,EI};
+
+  } else if (currentLager==='eingespannt') {
+    // Newton-2D Schussmethode für RA, MA
+    let Qtot=0;
+    for(let i=0;i<=N;i++) Qtot+=q[i]*dx;
+
+    function sim(RA,MA){
+      const M=new Float64Array(N+1);
+      for(let i=0;i<=N;i++){
+        M[i]=MA+RA*i*dx;
+        for(let j=0;j<i;j++) M[i]-=q[j]*(i*dx-j*dx)*dx;
+      }
+      const phi=new Float64Array(N+1);
+      for(let i=1;i<=N;i++) phi[i]=phi[i-1]+M[i-1]/EI*dx;
+      const y=new Float64Array(N+1);
+      for(let i=1;i<=N;i++) y[i]=y[i-1]+phi[i-1]*dx;
+      return{y,phi,M};
+    }
+    let RA=Qtot/2,MA=0;
+    for(let it=0;it<40;it++){
+      const s=sim(RA,MA);
+      const yL=s.y[N],pL=s.phi[N];
+      if(Math.abs(yL)<1e-8&&Math.abs(pL)<1e-8) break;
+      const e=dx;
+      const s1=sim(RA+e,MA),s2=sim(RA,MA+e);
+      const a11=(s1.y[N]-yL)/e,a12=(s2.y[N]-yL)/e;
+      const a21=(s1.phi[N]-pL)/e,a22=(s2.phi[N]-pL)/e;
+      const det=a11*a22-a12*a21;
+      if(Math.abs(det)<1e-20) break;
+      RA-=(yL*a22-pL*a12)/det;
+      MA-=(a11*pL-a21*yL)/det;
+    }
+    const{y,M}=sim(RA,MA);
+    return{y,M,EI};
+
+  } else { // propped
+    let Qtot=0;
+    for(let i=0;i<=N;i++) Qtot+=q[i]*dx;
+    function simP(RB){
+      const M=new Float64Array(N+1);
+      for(let i=0;i<=N;i++){
+        const x=i*dx;
+        for(let j=i;j<=N;j++) M[i]-=q[j]*(j*dx-x)*dx;
+        M[i]+=RB*(L-x);
+      }
+      const phi=new Float64Array(N+1);
+      for(let i=1;i<=N;i++) phi[i]=phi[i-1]+M[i-1]/EI*dx;
+      const y=new Float64Array(N+1);
+      for(let i=1;i<=N;i++) y[i]=y[i-1]+phi[i-1]*dx;
+      return{y,M};
+    }
+    let lo=0,hi=Qtot*2;
+    for(let it=0;it<80;it++){
+      const mid=(lo+hi)/2;
+      if(simP(mid).y[N]>0) hi=mid; else lo=mid;
+      if(hi-lo<1e-8) break;
+    }
+    const{y,M}=simP((lo+hi)/2);
+    return{y,M,EI};
+  }
+}
+
+function maxAbs(arr){let m=0,idx=0;for(let i=0;i<arr.length;i++)if(Math.abs(arr[i])>m){m=Math.abs(arr[i]);idx=i;}return{val:m,idx};}
+
+function getForceN(){
+  let F=parseFloat(document.getElementById('kraft').value)||0;
+  const u=document.getElementById('einheit').value;
+  if(u==='kg') F*=9.81;
+  if(u==='kN') F*=1000;
+  return F;
+}
+
+// ---- Hauptberechnung ----
+function calculate(){
+  const p=PROFILES[currentProfile];
+  const L=Math.max(parseFloat(document.getElementById('laenge').value)||1,10);
+  const F_N=getForceN();
+  const gamma=parseFloat(document.getElementById('sicherheit').value)||1.0;
+
+  clampTeillast(L);
+
+  const{y,M}=computeDeflection(L);
+  const fmax=maxAbs(y).val;
+  const fidx=maxAbs(y).idx;
+  const Mmax=maxAbs(M).val;
+  const sigma=Mmax/p.W;
+  const Mmax_zul=(p.Rp/gamma)*p.W;
+  // Zul. Last: linear skaliert
+  const Fmax = F_N>0 ? F_N*Mmax_zul/Math.max(Mmax,1e-9) : 0;
+  const util=sigma/(p.Rp/gamma)*100;
+
+  const fStr=fmax<0.001?'< 0.001 mm':fmax<1?fmax.toFixed(3)+' mm':fmax<10?fmax.toFixed(2)+' mm':fmax.toFixed(1)+' mm';
+  const ratio=fmax>0?Math.round(L/fmax):99999;
+  const sStr=sigma.toFixed(2)+' N/mm²';
+  const FmaxStr=Fmax>=1000?(Fmax/1000).toFixed(2)+' kN':Fmax.toFixed(1)+' N';
+  const utilStr=util.toFixed(1)+' %';
+  const fColor=fmax>L/100?(fmax>L/50?'danger':'warn'):'';
+  const sigColor=util>100?'danger':util>80?'warn':'';
+
+  setResult('res-f',fStr,fColor,ratio<99999?`L/${ratio}  ·  Grenzwert oft L/300–L/500`:'Sehr geringe Durchbiegung');
+  setResult('res-sigma',sStr,sigColor,`Streckgrenze: ${p.Rp} N/mm²  ·  zul.: ${(p.Rp/gamma).toFixed(0)} N/mm²`);
+  setResult('res-fmax',FmaxStr,'',`≈ ${(Fmax/9.81).toFixed(1)} kg  (γ = ${gamma})`);
+  setResult('res-util',utilStr,sigColor,sigColor==='danger'?'⚠ Versagen möglich!':sigColor==='warn'?'Reserven knapp':'Im grünen Bereich');
+
+  const sb=document.getElementById('statusBar'),stxt=document.getElementById('statusText');
+  sb.className='status-bar';
+  if(util>100){sb.classList.add('danger');stxt.innerHTML=`<strong>Bruchgefahr!</strong> Spannung ${sStr} überschreitet zul. ${(p.Rp/gamma).toFixed(0)} N/mm². Profil wechseln oder Last/Länge reduzieren.`;}
+  else if(util>80){sb.classList.add('warn');stxt.innerHTML=`<strong>Grenzbereich</strong> – Auslastung ${utilStr}. Durchbiegung: ${fStr}.`;}
+  else{sb.classList.add('ok');stxt.innerHTML=`<strong>OK</strong> – Auslastung ${utilStr}. Durchbiegung: ${fStr}, Spannung: ${sStr}.`;}
+
+  const Mpos=((maxAbs(M).idx/N)*L).toFixed(0);
+  const typLabel=currentTyp==='punkt'?'Einzellast':currentTyp==='voll'?'Vollstreckenlast':'Teillast';
+  document.getElementById('formulaBox').innerHTML=
+    `<em>Numerische Integration · ${typLabel} · Lagerung: ${currentLager}</em><br>`+
+    `<em>E·I = ${(E*p.I/1e6).toFixed(1)} N·m²  |  I = ${(p.I/1e4).toFixed(2)} cm⁴  |  W = ${p.W.toFixed(0)} mm³</em><br>`+
+    `<span style="color:var(--text-dim)">M<sub>max</sub> = ${(Mmax/1e3).toFixed(1)} N·m an x = ${Mpos} mm</span>`;
+
+  drawBeam(y,M,L,util,fidx);
+  if(currentTyp==='teil') drawLoadVis(L);
+}
+
+function setResult(id,val,cls,sub){
+  const el=document.getElementById(id);
+  el.textContent=val; el.className='result-value'+(cls?' '+cls:'');
+  const box=el.closest('.result-box');
+  if(box){box.classList.remove('updated');void box.offsetWidth;box.classList.add('updated');}
+  const s=document.getElementById(id+'-sub');
+  if(s) s.textContent=sub;
+}
+
+function clampTeillast(L){
+  if(currentTyp!=='teil') return;
+  let a=Math.max(0,Math.min(parseFloat(document.getElementById('a_input').value)||0,L-10));
+  let b=Math.max(10,Math.min(parseFloat(document.getElementById('b_input').value)||100,L-a));
+  ['a_input','a_slider'].forEach(id=>{document.getElementById(id).value=Math.round(a);});
+  ['b_input','b_slider'].forEach(id=>{document.getElementById(id).value=Math.round(b);});
+  document.getElementById('a_display').textContent=Math.round(a)+' mm';
+  document.getElementById('b_display').textContent=Math.round(b)+' mm';
+}
+
+// ---- Biegelinie zeichnen ----
+function drawBeam(y,M,L,util,fidx){
+  const cv=document.getElementById('beamCanvas');
+  const dpr=window.devicePixelRatio||1;
+  const CW=cv.offsetWidth,CH=130;
+  cv.width=CW*dpr;cv.height=CH*dpr;
+  const ctx=cv.getContext('2d');
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,CW,CH);
+
+  const pad=38,bY=22,maxPx=70;
+  const deflPx=Math.min((util/100)*maxPx,maxPx*1.1);
+  const ymax=maxAbs(y).val||1;
+
+  // Neutralachse
+  ctx.strokeStyle='#252927';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,bY);ctx.lineTo(CW-pad,bY);ctx.stroke();
+
+  // Last-Pfeile (klein, oben)
+  const q=buildQ(L);
+  const qmax=Math.max(...q)||1;
+  const arrowTop=bY-22;
+  const arrowH=20;
+  ctx.strokeStyle='rgba(255,179,71,0.7)';ctx.lineWidth=1;
+  for(let i=0;i<=N;i+=3){
+    if(q[i]>0.001*qmax){
+      const px=pad+(i/N)*(CW-2*pad);
+      const ph=arrowH*(q[i]/qmax);
+      const ay0=arrowTop+(arrowH-ph); // top of this arrow
+      const ay1=bY-2;                 // tip (at beam)
+      ctx.beginPath();ctx.moveTo(px,ay0);ctx.lineTo(px,ay1);ctx.stroke();
+      // arrowhead pointing down
+      ctx.beginPath();ctx.moveTo(px-3,ay1-6);ctx.lineTo(px,ay1);ctx.lineTo(px+3,ay1-6);ctx.stroke();
+    }
+  }
+
+  // Biegelinie
+  const col=util>100?'#ff4d4d':util>80?'#ffb347':'#7fff6a';
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.shadowColor=col;ctx.shadowBlur=5;
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){
+    const px=pad+(i/N)*(CW-2*pad);
+    const py=bY+Math.abs(y[i]/ymax)*deflPx;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke();ctx.shadowBlur=0;
+
+  // Lager
+  ctx.fillStyle='#5a6060';ctx.font='12px monospace';ctx.textAlign='center';
+  if(currentLager==='beidseitig'){ctx.fillText('△',pad,bY+16);ctx.fillText('△',CW-pad,bY+16);}
+  else if(currentLager==='kragarm'){ctx.fillStyle='#3a3f3c';ctx.fillRect(pad-10,bY-12,10,24);ctx.fillStyle='#5a6060';ctx.fillText('·',CW-pad,bY+4);}
+  else if(currentLager==='eingespannt'){ctx.fillStyle='#3a3f3c';ctx.fillRect(pad-10,bY-12,10,24);ctx.fillRect(CW-pad,bY-12,10,24);}
+  else{ctx.fillStyle='#3a3f3c';ctx.fillRect(pad-10,bY-12,10,24);ctx.fillStyle='#5a6060';ctx.fillText('△',CW-pad,bY+16);}
+
+  // f-Maßlinie
+  const fxPx=pad+(fidx/N)*(CW-2*pad);
+  const fyPx=bY+Math.abs(y[fidx]/ymax)*deflPx;
+  const fmax=maxAbs(y).val;
+  const fStr=fmax<0.001?'<0.001':fmax<1?fmax.toFixed(3):fmax<10?fmax.toFixed(2):fmax.toFixed(1);
+  if(Math.abs(deflPx)>3){
+    ctx.strokeStyle='#3a3f3c';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(fxPx,bY+1);ctx.lineTo(fxPx,fyPx);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle='#6b736d';ctx.font='10px IBM Plex Mono';ctx.textAlign='center';
+  const labelY=Math.abs(deflPx)>14?fyPx+13:bY+deflPx+18;
+  ctx.fillText(`f = ${fStr} mm`,fxPx,Math.min(labelY,CH-4));
+
+  // L-Label
+  ctx.fillStyle='#3a3f3c';ctx.textAlign='left';ctx.font='10px IBM Plex Mono';
+  ctx.fillText(`L = ${L} mm`,pad,CH-4);
+}
+
+// ---- Lastzone Visualizer ----
+let dragging=null,dragX0=0,dragA0=0,dragB0=0;
+
+function drawLoadVis(L){
+  const cv=document.getElementById('loadVis');
+  const dpr=window.devicePixelRatio||1;
+  const CW=cv.offsetWidth||600,CH=80;
+  cv.width=CW*dpr;cv.height=CH*dpr;
+  const ctx=cv.getContext('2d');
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,CW,CH);
+
+  const pad=20,bY=58;
+  const a=parseFloat(document.getElementById('a_input').value)||0;
+  const b=parseFloat(document.getElementById('b_input').value)||100;
+  const x0=pad+(a/L)*(CW-2*pad);
+  const x1=pad+((a+b)/L)*(CW-2*pad);
+
+  // Träger
+  ctx.strokeStyle='#3a3f3c';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(pad,bY);ctx.lineTo(CW-pad,bY);ctx.stroke();
+  ctx.fillStyle='#5a6060';ctx.font='12px monospace';ctx.textAlign='center';
+  ctx.fillText('△',pad,bY+14);ctx.fillText('△',CW-pad,bY+14);
+
+  // Lastzone Fläche
+  ctx.fillStyle='rgba(255,179,71,0.15)';
+  ctx.fillRect(x0,bY-28,x1-x0,28);
+
+  // Oberlinie
+  ctx.strokeStyle='rgba(255,179,71,0.8)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(x0,bY-28);ctx.lineTo(x1,bY-28);ctx.stroke();
+
+  // Pfeile
+  const step=Math.max(10,(x1-x0)/10);
+  ctx.strokeStyle='rgba(255,179,71,0.85)';ctx.lineWidth=1;
+  for(let ax=x0+step/2;ax<x1;ax+=step){
+    ctx.beginPath();ctx.moveTo(ax,bY-26);ctx.lineTo(ax,bY-2);
+    ctx.moveTo(ax-3,bY-7);ctx.lineTo(ax,bY-2);ctx.lineTo(ax+3,bY-7);
+    ctx.stroke();
+  }
+
+  // Handles (Ränder zum Greifen)
+  const hw=8;
+  ctx.fillStyle='rgba(255,179,71,0.9)';
+  ctx.fillRect(x0-hw/2,bY-28,hw,28);
+  ctx.fillRect(x1-hw/2,bY-28,hw,28);
+
+  // Label
+  ctx.fillStyle='#ffb347';ctx.font='10px IBM Plex Mono';ctx.textAlign='center';
+  ctx.fillText(`a=${Math.round(a)} mm  |  b=${Math.round(b)} mm  |  Ende=${Math.round(a+b)} mm`,(x0+x1)/2,bY-32);
+}
+
+function setupDrag(){
+  const cv=document.getElementById('loadVis');
+  function px(e){const r=cv.getBoundingClientRect();return(e.touches?e.touches[0].clientX:e.clientX)-r.left;}
+  function start(e){
+    if(currentTyp!=='teil') return;
+    const L=parseFloat(document.getElementById('laenge').value)||1;
+    const p=px(e),CW=cv.offsetWidth,pad=20;
+    const a=parseFloat(document.getElementById('a_input').value)||0;
+    const b=parseFloat(document.getElementById('b_input').value)||100;
+    const x0=pad+(a/L)*(CW-2*pad),x1=pad+((a+b)/L)*(CW-2*pad);
+    const hw=12;
+    if(Math.abs(p-x0)<hw) dragging='left';
+    else if(Math.abs(p-x1)<hw) dragging='right';
+    else if(p>x0&&p<x1) dragging='move';
+    else return;
+    dragX0=p;dragA0=a;dragB0=b;
+    e.preventDefault();
+  }
+  function move(e){
+    if(!dragging) return;
+    e.preventDefault();
+    const L=parseFloat(document.getElementById('laenge').value)||1;
+    const CW=cv.offsetWidth,pad=20;
+    const scale=L/(CW-2*pad);
+    const dp=(px(e)-dragX0)*scale;
+    let a=dragA0,b=dragB0;
+    if(dragging==='move'){a=Math.max(0,Math.min(dragA0+dp,L-b));}
+    else if(dragging==='left'){const da=Math.min(dp,dragB0-10);a=Math.max(0,dragA0+da);b=dragB0-da;}
+    else{b=Math.max(10,Math.min(dragB0+dp,L-a));}
+    a=Math.round(a);b=Math.round(b);
+    ['a_input','a_slider'].forEach(id=>document.getElementById(id).value=a);
+    ['b_input','b_slider'].forEach(id=>document.getElementById(id).value=b);
+    document.getElementById('a_display').textContent=a+' mm';
+    document.getElementById('b_display').textContent=b+' mm';
+    calculate();
+  }
+  function end(){dragging=null;}
+  cv.addEventListener('mousedown',start);
+  cv.addEventListener('touchstart',start,{passive:false});
+  window.addEventListener('mousemove',move);
+  window.addEventListener('touchmove',move,{passive:false});
+  window.addEventListener('mouseup',end);
+  window.addEventListener('touchend',end);
+}
+
+// ---- Event Listeners ----
+function syncSlider(sid,iid,did,unit){
+  const sl=document.getElementById(sid),inp=document.getElementById(iid),disp=document.getElementById(did);
+  if(!sl||!inp) return;
+  sl.addEventListener('input',()=>{inp.value=sl.value;if(disp)disp.textContent=sl.value+' '+unit;calculate();});
+  inp.addEventListener('input',()=>{sl.value=inp.value;if(disp)disp.textContent=inp.value+' '+unit;calculate();});
+}
+
+document.getElementById('profileTabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-profile]');if(!b)return;
+  currentProfile=b.dataset.profile;
+  document.querySelectorAll('#profileTabs .tab').forEach(t=>t.classList.remove('active'));
+  b.classList.add('active');
+  updateProfileDisplay();calculate();
+});
+document.getElementById('lagerGrid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-lager]');if(!b)return;
+  currentLager=b.dataset.lager;
+  document.querySelectorAll('.lager-btn').forEach(t=>t.classList.remove('active'));
+  b.classList.add('active');calculate();
+});
+document.querySelectorAll('.lasttyp-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    currentTyp=btn.dataset.typ;
+    document.querySelectorAll('.lasttyp-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('teillastParams').classList.toggle('visible',currentTyp==='teil');
+    document.getElementById('punktParams').style.display=currentTyp==='punkt'?'':'none';
+    calculate();
+  });
+});
+
+syncSlider('laenge_slider','laenge','laenge_display','mm');
+syncSlider('kraft_slider','kraft','kraft_display','');
+syncSlider('a_slider','a_input','a_display','mm');
+syncSlider('b_slider','b_input','b_display','mm');
+syncSlider('pos_slider','pos_input','pos_display','mm');
+
+document.getElementById('laenge').addEventListener('input',()=>{
+  const L=parseFloat(document.getElementById('laenge').value)||1000;
+  document.getElementById('pos_slider').max=L;
+  document.getElementById('a_slider').max=Math.max(0,L-10);
+  document.getElementById('b_slider').max=L;
+});
+document.getElementById('einheit').addEventListener('input',e=>{
+  const u=e.target.value;
+  const unitLabel=u==='N'?'N':u==='kg'?'kg':'kN';
+  document.getElementById('kraft_unit').textContent=unitLabel;
+  document.getElementById('kraft_label').textContent=`Gesamtlast (${unitLabel})`;
+  calculate();
+});
+document.getElementById('sicherheit').addEventListener('input',calculate);
+
+function updateProfileDisplay(){
+  const p=PROFILES[currentProfile];
+  document.getElementById('s-dim').textContent=`${p.b} × ${p.h} mm`;
+  document.getElementById('s-I').textContent=`${(p.I/1e4).toFixed(2)} cm⁴`;
+  document.getElementById('s-W').textContent=`${p.W.toFixed(0)} mm³`;
+  document.getElementById('s-A').textContent=`${p.A} mm²`;
+  document.getElementById('s-m').textContent=`${p.m} kg/m`;
+  document.getElementById('s-Rp').textContent=`${p.Rp} N/mm²`;
+}
+
+window.addEventListener('resize',calculate);
+setupDrag();
+updateProfileDisplay();
+document.getElementById('punktParams').style.display='';
+calculate();
+</script>
+</body>
+</html>
